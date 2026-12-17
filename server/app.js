@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -18,6 +19,16 @@ app.use('/api/tests', require('./routes/testRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
 app.use('/api/templates', require('./routes/templateRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
+
+// Serve the built React app in production (single-service deploy)
+if (process.env.NODE_ENV === 'production') {
+  const dist = path.join(__dirname, '../client/dist');
+  app.use(express.static(dist));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(dist, 'index.html'));
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);
