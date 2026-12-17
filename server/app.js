@@ -1,5 +1,6 @@
 
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -41,8 +42,28 @@ app.use('/api/analytics', require('./routes/analyticsRoutes'));
 app.use('/api/templates', require('./routes/templateRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 
-// Error handling
+// Serve React frontend in production
+if (process.env.NODE_ENV === 'production') {
+  const dist = path.join(__dirname, '../client/dist');
+
+  app.use(express.static(dist));
+
+  // Handle frontend routes
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+
+    res.sendFile(path.join(dist, 'index.html'), (err) => {
+      if (err) next(err);
+    });
+  });
+}
+
+// 404 handler
 app.use(notFound);
+
+// Global error handler
 app.use(errorHandler);
 
 module.exports = app;
